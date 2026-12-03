@@ -2,7 +2,7 @@ name: Refresh callsign registry data
 
 on:
   schedule:
-    - cron: "0 18 * * 0"
+    - cron: "0 12 * * 2"
   workflow_dispatch:
 
 permissions:
