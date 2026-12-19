@@ -32,6 +32,7 @@ const stationLayer = L.markerClusterGroup({
 const stationCount = document.getElementById("station-count");
 const mapStatus = document.getElementById("map-status");
 const countryList = document.getElementById("country-list");
+const countryBoundaryToleranceRadians = 5 / 6371.0088;
 let countryFeaturesPromise;
 
 function loadCountryFeatures() {
@@ -60,6 +61,60 @@ function countryListItem(name, count) {
   return item;
 }
 
+function unitVector([longitude, latitude]) {
+  const lon = longitude * Math.PI / 180;
+  const lat = latitude * Math.PI / 180;
+  return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
+}
+
+function dot([ax, ay, az], [bx, by, bz]) {
+  return ax * bx + ay * by + az * bz;
+}
+
+function cross([ax, ay, az], [bx, by, bz]) {
+  return [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+}
+
+function distanceToBoundarySegment(point, start, end) {
+  const normal = cross(start, end);
+  const length = Math.hypot(...normal);
+  // Use the perpendicular projection only when it falls on the shorter arc.
+  if (length > 1e-12 && dot(cross(start, point), normal) >= 0
+      && dot(cross(point, end), normal) >= 0) {
+    return Math.asin(Math.min(1, Math.abs(dot(point, normal)) / length));
+  }
+  const nearestEndpoint = Math.max(dot(point, start), dot(point, end));
+  return Math.acos(Math.max(-1, Math.min(1, nearestEndpoint)));
+}
+
+function countryNameForPosition(countries, coordinates) {
+  const containingCountry = countries.find((country) => d3.geoContains(country, coordinates));
+  if (containingCountry) return containingCountry.properties.name;
+
+  const point = unitVector(coordinates);
+  let nearestDistance = Infinity;
+  let nearestName;
+  for (const country of countries) {
+    const { type, coordinates: boundary } = country.geometry;
+    const polygons = type === "Polygon" ? [boundary] : boundary;
+    for (const polygon of polygons) {
+      for (const ring of polygon) {
+        let start = unitVector(ring[0]);
+        for (let index = 1; index < ring.length; index++) {
+          const end = unitVector(ring[index]);
+          const distance = distanceToBoundarySegment(point, start, end);
+          if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearestName = country.properties.name;
+          }
+          start = end;
+        }
+      }
+    }
+  }
+  return nearestDistance <= countryBoundaryToleranceRadians ? nearestName : undefined;
+}
+
 async function renderCountrySummary(locations) {
   if (locations.length === 0) {
     replaceCountryList([countryListItem("No stations yet", 0)]);
@@ -71,10 +126,8 @@ async function renderCountrySummary(locations) {
     const counts = new Map();
 
     for (const station of locations) {
-      const country = countries.find((feature) => (
-        d3.geoContains(feature, [station.longitude, station.latitude])
-      ));
-      const name = country?.properties?.name ?? "Outside mapped countries";
+      const coordinates = [station.longitude, station.latitude];
+      const name = countryNameForPosition(countries, coordinates) ?? "Outside mapped countries";
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }
 
