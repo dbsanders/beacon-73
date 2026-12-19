@@ -730,6 +730,136 @@ final class BeaconCoreTests: XCTestCase {
         XCTAssertTrue(packet.tnc2.hasSuffix("Beacon"))
     }
 
+    func testPositionSharingDefaultsAndPersistence() throws {
+        var settings = AppSettings()
+        let oldData = try JSONEncoder().encode(settings)
+        let oldSettings = try JSONDecoder().decode(AppSettings.self, from: oldData)
+        XCTAssertEqual(oldSettings.beaconing.positionPrecision, .precise)
+        XCTAssertTrue(oldSettings.beaconing.transmitSpeedAndHeading)
+        for precision in PositionPrecision.allCases {
+            settings.beaconing.positionPrecision = precision
+            settings.display.distanceUnit = .kilometers
+            for transmitMotion in [false, true] {
+                settings.beaconing.transmitSpeedAndHeading = transmitMotion
+                let data = try JSONEncoder().encode(settings)
+                let saved = try JSONDecoder().decode(AppSettings.self, from: data)
+                XCTAssertEqual(saved.beaconing.positionPrecision, precision)
+                XCTAssertEqual(saved.beaconing.transmitSpeedAndHeading, transmitMotion)
+            }
+        }
+    }
+
+    func testAmbiguityAndMotionAreIndependentAndTrackMatchesPacket() throws {
+        let location = CLLocation(
+            coordinate: .init(latitude: 33.708865, longitude: -117.764063),
+            altitude: 62, horizontalAccuracy: 5, verticalAccuracy: 5,
+            course: 128, speed: 15.2, timestamp: .now
+        )
+        let fields: [PositionPrecision: String] = [
+            .precise: "3342.53N/11745.84W",
+            .tenthMinute: "3342.5 N/11745.8 W",
+            .minute: "3342.  N/11745.  W",
+            .tenMinutes: "334 .  N/1174 .  W",
+            .degree: "33  .  N/117  .  W"
+        ]
+        for precision in PositionPrecision.allCases {
+            let field = try XCTUnwrap(fields[precision])
+            let point = AppModel.TrackPoint(coordinate: location.coordinate, precision: precision)
+            XCTAssertEqual(point.precision, precision)
+            for enabled in [true, false] {
+                let packet = APRSPacket.position(
+                    callsign: "N0CALL", location: location, symbol: "/>", comment: "Test",
+                    precision: precision, transmitSpeedAndHeading: enabled
+                )
+                XCTAssertEqual(packet.information, "!\(field)>\(enabled ? "128/030" : "")Test")
+                let station = try XCTUnwrap(APRSParser.station(from: packet.tnc2))
+                XCTAssertEqual(station.positionPrecision, precision)
+                XCTAssertEqual(station.course, enabled ? 128 : nil)
+                XCTAssertEqual(station.speedMetersPerSecond != nil, enabled)
+                XCTAssertEqual(station.comment, "Test")
+                if precision != .precise {
+                    XCTAssertEqual(point.coordinate.latitude, station.coordinate.latitude, accuracy: 1e-9)
+                    XCTAssertEqual(point.coordinate.longitude, station.coordinate.longitude, accuracy: 1e-9)
+                }
+            }
+        }
+    }
+
+    func testAmbiguityDoesNotRoundIntoAdjacentDegree() {
+        let nearBoundary = CLLocation(latitude: -33.9999999, longitude: 117.9999999)
+        let approximate = APRSPacket.position(
+            callsign: "N0CALL", location: nearBoundary, symbol: "\\>", comment: "", precision: .tenthMinute
+        )
+        XCTAssertEqual(approximate.information, "!3359.9 S\\11759.9 E>")
+        let precise = APRSPacket.position(callsign: "N0CALL", location: nearBoundary, symbol: "/>", comment: "")
+        XCTAssertEqual(precise.information, "!3400.00S/11800.00E>")
+        for precision in PositionPrecision.allCases {
+            let center = precision.center(for: .init(latitude: -90, longitude: 180))
+            XCTAssertTrue(CLLocationCoordinate2DIsValid(center))
+        }
+    }
+
+    func testParserInheritsLatitudeAmbiguityAndRejectsInvalidBlanks() throws {
+        let station = try XCTUnwrap(APRSParser.station(from: "N0CALL>APRS:!3342.  S/11745.84E>"))
+        XCTAssertEqual(station.positionPrecision, .minute)
+        XCTAssertEqual(station.coordinate.latitude, -33.7083333, accuracy: 0.000001)
+        XCTAssertEqual(station.coordinate.longitude, 117.7583333, accuracy: 0.000001)
+        XCTAssertNil(APRSParser.station(from: "N0CALL>APRS:!3342.5 N/11745.  W>"))
+        XCTAssertNil(APRSParser.station(from: "N0CALL>APRS:!334 .3 N/11745.84W>"))
+        XCTAssertNil(APRSParser.station(from: "N0CALL>APRS:!3342.53N/11745.  W>"))
+    }
+
+    @MainActor
+    func testApproximateFilterKeepsLocalGPSAndSelectedRadius() throws {
+        let model = AppModel()
+        model.experienceMode = .live
+        model.locationService.currentLocation = CLLocation(latitude: 33.80123, longitude: -117.88002)
+        model.settings.beaconing.positionPrecision = .degree
+        model.settings.server.filterRadiusKilometers = 1
+        model.stations = [
+            try XCTUnwrap(APRSParser.station(from: "NEAR>APRS:!3348.00N/11752.80W>")),
+            try XCTUnwrap(APRSParser.station(from: "FAR>APRS:!3330.00N/11730.00W>"))
+        ]
+        XCTAssertEqual(model.displayCoordinate?.latitude, 33.80123)
+        XCTAssertEqual(model.displayCoordinate?.longitude, -117.88002)
+        XCTAssertEqual(model.stationsWithinRadius.map(\.callsign), ["NEAR"])
+        XCTAssertEqual(model.aprsFilterDescription, "r/33.50000/-117.50000/86 km")
+    }
+
+    func testApproximateReceiveFilterAcrossUpdatesAndReconnect() async throws {
+        let server = try LocalAPRSServer()
+        var settings = AppSettings()
+        settings.server.host = "127.0.0.1"
+        settings.server.port = Int(try await server.start())
+        settings.server.filterRadiusKilometers = 10
+        settings.beaconing.positionPrecision = .degree
+        let fix = CLLocationCoordinate2D(latitude: 33.708865, longitude: -117.764063)
+        let client = APRSISClient(configuration: settings, filterCenter: fix)
+        do {
+            await client.connect()
+            var lines = try await server.waitForLines(1)
+            XCTAssertTrue(lines[0].hasSuffix(" filter r/33.5/-117.5/95"))
+            try await client.updateFilter(center: fix, radiusKilometers: 20)
+            lines = try await server.waitForLines(2)
+            XCTAssertEqual(lines[1], "#filter r/33.5/-117.5/105")
+            try await client.updateFilterCenter(.init(latitude: 34.00123, longitude: -118.321))
+            lines = try await server.waitForLines(3)
+            XCTAssertEqual(lines[2], "#filter r/34.5/-118.5/105")
+            await server.closeConnections()
+            lines = try await server.waitForLogins(2)
+            XCTAssertTrue(lines.last?.hasSuffix(" filter r/34.5/-118.5/105") == true)
+            try await client.updatePositionPrecision(.precise)
+            lines = try await server.waitForLines(5)
+            XCTAssertEqual(lines.last, "#filter r/34.00123/-118.321/20")
+            await client.disconnect()
+            await server.stop()
+        } catch {
+            await client.disconnect()
+            await server.stop()
+            throw error
+        }
+    }
+
     func testAlternateSymbolTableIsEncodedInPosition() {
         let location = CLLocation(latitude: 33.708865, longitude: -117.764063)
 
@@ -878,6 +1008,7 @@ final class BeaconCoreTests: XCTestCase {
         )
 
         XCTAssertEqual(station?.coordinate.latitude ?? 0, 33.858333, accuracy: 0.00001)
+        XCTAssertEqual(station?.positionPrecision, .minute)
         XCTAssertEqual(station?.coordinate.longitude ?? 0, -117.875, accuracy: 0.00001)
         XCTAssertEqual(station?.stationType, .moving)
         XCTAssertEqual(station?.equipment, "Yaesu FTM-510D")

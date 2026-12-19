@@ -709,6 +709,26 @@
         }
       }
     },
+    "Beacons include GPS speed and direction of travel when available, even with reduced precision. This can help others narrow down your location." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即使降低了位置精度，信标仍会在可用时发送 GPS 速度和行进方向。这些信息可帮助他人缩小您所在的位置范围。"
+          }
+        }
+      }
+    },
+    "Beacons omit GPS speed and direction of travel. Smart beaconing still uses both on your device to decide when to transmit." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信标不会发送 GPS 速度和行进方向。智能信标仍会在设备上使用这两项信息来决定发送时间。"
+          }
+        }
+      }
+    },
     "Bicycle" : {
       "localizations" : {
         "zh-Hans" : {
@@ -845,6 +865,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请在 iOS 设置中更改定位权限。选择“使用 App 期间”即可自动发送信标，包括锁屏时。"
+          }
+        }
+      }
+    },
+    "Choose a distance to reduce the precision of manual and automatic beacons. Larger distances share less detail." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一个距离即可降低手动和自动信标的位置精度。距离越大，共享的位置越粗略。"
           }
         }
       }
@@ -2218,6 +2248,16 @@
         }
       }
     },
+    "New manual and automatic beacons omit digits from latitude and longitude. The distance indicates approximate precision. Your actual position may be close to the point shown." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新的手动和自动信标会省略经纬度的部分末位数字。所选距离表示大致精度，实际位置仍可能很接近显示的点。"
+          }
+        }
+      }
+    },
     "Newest stream entries first" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2631,6 +2671,36 @@
         }
       }
     },
+    "Precise" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精确"
+          }
+        }
+      }
+    },
+    "Position Ambiguity" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置模糊度"
+          }
+        }
+      }
+    },
+    "Position Precision" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置精度"
+          }
+        }
+      }
+    },
     "Preparing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2777,6 +2847,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "红十字会"
+          }
+        }
+      }
+    },
+    "Reduced position precision is on. New track points will be approximate." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置精度已降低。新的轨迹点将显示大致位置。"
           }
         }
       }
@@ -3513,6 +3593,16 @@
         }
       }
     },
+    "This track includes approximate points due to reduced position precision." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此轨迹包含以较低位置精度记录的近似点。"
+          }
+        }
+      }
+    },
     "Thunderstorm" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3579,6 +3669,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "轨迹"
+          }
+        }
+      }
+    },
+    "Transmit Speed and Heading" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送速度和航向"
+          }
+        }
+      }
+    },
+    "Track shows the center of each reported area. Beacon 73 requests a wider area around an approximate center from APRS-IS, which can use more data. Your home map and nearby station distances still use GPS." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“轨迹”显示每个上报区域的中心。Beacon 73 会以大致位置为中心，向 APRS-IS 请求更大范围的电台数据，可能会增加流量。首页地图和附近电台的距离计算仍使用 GPS 定位。"
           }
         }
       }
@@ -3982,12 +4092,102 @@
         }
       }
     },
+    "Your call sign, symbol and message remain public. Repeated beacons may reveal your route. Changing precision cannot remove earlier reports." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的呼号、符号和留言仍然公开。多次发送信标可能会暴露您的路线。更改精度无法删除之前的位置报告。"
+          }
+        }
+      }
+    },
     "Your transmitted beacons will appear here" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已发送的信标将显示在这里"
+          }
+        }
+      }
+    },
+    "≈ 600 ft" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 600 英尺"
+          }
+        }
+      }
+    },
+    "≈ 185 m" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 185 米"
+          }
+        }
+      }
+    },
+    "≈ 1.2 mi" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 1.2 英里"
+          }
+        }
+      }
+    },
+    "≈ 1.85 km" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 1.85 公里"
+          }
+        }
+      }
+    },
+    "≈ 11.5 mi" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 11.5 英里"
+          }
+        }
+      }
+    },
+    "≈ 18.5 km" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 18.5 公里"
+          }
+        }
+      }
+    },
+    "≈ 69 mi" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 69 英里"
+          }
+        }
+      }
+    },
+    "≈ 111 km" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 111 公里"
           }
         }
       }

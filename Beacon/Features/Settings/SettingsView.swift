@@ -207,6 +207,38 @@ struct SettingsView: View {
                     Toggle("Weather stations", isOn: $model.settings.display.showWeatherStations)
                 }
 
+                Section {
+                    Picker("Position Ambiguity", selection: Binding(
+                        get: { model.settings.beaconing.positionPrecision },
+                        set: model.setPositionPrecision
+                    )) {
+                        ForEach(PositionPrecision.allCases, id: \.self) { precision in
+                            Text(precision.title(in: model.settings.display.distanceUnit)).tag(precision)
+                        }
+                    }
+                    Toggle("Transmit Speed and Heading", isOn: $model.settings.beaconing.transmitSpeedAndHeading)
+                        .onChange(of: model.settings.beaconing.transmitSpeedAndHeading) { _, _ in
+                            model.settings.save()
+                        }
+                } header: {
+                    Text("Position Precision")
+                } footer: {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if model.settings.beaconing.positionPrecision == .precise {
+                            Text("Choose a distance to reduce the precision of manual and automatic beacons. Larger distances share less detail.")
+                        } else {
+                            Text("New manual and automatic beacons omit digits from latitude and longitude. The distance indicates approximate precision. Your actual position may be close to the point shown.")
+                            Text("Track shows the center of each reported area. Beacon 73 requests a wider area around an approximate center from APRS-IS, which can use more data. Your home map and nearby station distances still use GPS.")
+                            Text("Your call sign, symbol and message remain public. Repeated beacons may reveal your route. Changing precision cannot remove earlier reports.")
+                        }
+                        if model.settings.beaconing.transmitSpeedAndHeading {
+                            Text("Beacons include GPS speed and direction of travel when available, even with reduced precision. This can help others narrow down your location.")
+                        } else {
+                            Text("Beacons omit GPS speed and direction of travel. Smart beaconing still uses both on your device to decide when to transmit.")
+                        }
+                    }
+                }
+
                 Section("Appearance") {
                     Picker("Theme", selection: $model.settings.display.theme) {
                         ForEach(AppSettings.Display.Theme.allCases) { Text($0.title).tag($0) }

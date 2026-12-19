@@ -19,13 +19,23 @@ actor APRSISClient {
     nonisolated(unsafe) var onStateChange: ((AppModel.ConnectionState) -> Void)?
     nonisolated(unsafe) var onDiagnostic: ((String) -> Void)?
 
+    private static let filterMovementKilometers = 5
+
+    private struct ServerFilter {
+        let center: CLLocationCoordinate2D
+        let radiusKilometers: Int
+        let precision: PositionPrecision
+
+        var range: String { "r/\(center.latitude)/\(center.longitude)/\(radiusKilometers)" }
+    }
+
     private let configuration: AppSettings
     private var filterCenter: CLLocationCoordinate2D?
     private var filterRadiusKilometers: Int
+    private var positionPrecision: PositionPrecision
     private var isLoggedIn = false
     private var filterSendGeneration: Int?
-    private var lastFilterCenter: CLLocationCoordinate2D?
-    private var lastFilterRadiusKilometers: Int?
+    private var lastFilter: ServerFilter?
     private var connection: NWConnection?
     private var receiveBuffer = Data()
     private var isReceiving = false
@@ -38,6 +48,7 @@ actor APRSISClient {
         self.configuration = configuration
         self.filterCenter = filterCenter
         self.filterRadiusKilometers = configuration.server.filterRadiusKilometers
+        self.positionPrecision = configuration.beaconing.positionPrecision
     }
 
     func connect() {
@@ -61,8 +72,7 @@ actor APRSISClient {
         receiveBuffer.removeAll(keepingCapacity: true)
         isReceiving = false
         isLoggedIn = false
-        lastFilterCenter = nil
-        lastFilterRadiusKilometers = nil
+        lastFilter = nil
         onStateChange?(.connecting)
         connection.stateUpdateHandler = { [weak self] state in
             guard let self else { return }
@@ -81,8 +91,7 @@ actor APRSISClient {
         connection = nil
         isReceiving = false
         isLoggedIn = false
-        lastFilterCenter = nil
-        lastFilterRadiusKilometers = nil
+        lastFilter = nil
         onStateChange?(.disconnected)
     }
 
@@ -108,6 +117,28 @@ actor APRSISClient {
         try await flushFilter()
     }
 
+    func updatePositionPrecision(_ precision: PositionPrecision) async throws {
+        positionPrecision = precision
+        try await flushFilter()
+    }
+
+    nonisolated static func serverRadiusKilometers(for radius: Int, precision: PositionPrecision) -> Int {
+        guard precision != .precise else { return radius }
+        // Cover half the cell diagonal (at most 80 km per degree) and movement
+        // between filter updates. Fixed padding avoids disclosing the GPS offset.
+        let degrees = Double(precision.stepHundredths) / 6_000
+        return radius + Int(ceil(80 * degrees)) + filterMovementKilometers
+    }
+
+    private var serverFilter: ServerFilter? {
+        guard let filterCenter else { return nil }
+        return ServerFilter(
+            center: positionPrecision.center(for: filterCenter),
+            radiusKilometers: Self.serverRadiusKilometers(for: filterRadiusKilometers, precision: positionPrecision),
+            precision: positionPrecision
+        )
+    }
+
     private func flushFilter() async throws {
         let generation = connectionGeneration
         guard isLoggedIn, filterSendGeneration != generation else { return }
@@ -117,15 +148,15 @@ actor APRSISClient {
         }
 
         // Serialize writes so an older completion cannot overwrite a newer filter.
-        while isLoggedIn, generation == connectionGeneration, let center = filterCenter {
-            let radius = filterRadiusKilometers
-            if let lastFilterCenter, lastFilterRadiusKilometers == radius {
-                let previous = CLLocation(latitude: lastFilterCenter.latitude, longitude: lastFilterCenter.longitude)
-                let current = CLLocation(latitude: center.latitude, longitude: center.longitude)
-                guard current.distance(from: previous) >= 5_000 else { return }
+        while isLoggedIn, generation == connectionGeneration, let filter = serverFilter {
+            if let lastFilter, lastFilter.precision == filter.precision,
+               lastFilter.radiusKilometers == filter.radiusKilometers {
+                let previous = CLLocation(latitude: lastFilter.center.latitude, longitude: lastFilter.center.longitude)
+                let current = CLLocation(latitude: filter.center.latitude, longitude: filter.center.longitude)
+                guard current.distance(from: previous) >= Double(Self.filterMovementKilometers * 1_000) else { return }
             }
             do {
-                try await send("#filter r/\(center.latitude)/\(center.longitude)/\(radius)")
+                try await send("#filter \(filter.range)")
             } catch {
                 if generation == connectionGeneration {
                     // A broken socket needs reconnecting; its login uses the latest filter.
@@ -134,9 +165,8 @@ actor APRSISClient {
                 throw error
             }
             guard generation == connectionGeneration else { return }
-            lastFilterCenter = center
-            lastFilterRadiusKilometers = radius
-            onDiagnostic?("Receive filter sent: radius \(radius) km")
+            lastFilter = filter
+            onDiagnostic?("Receive filter sent: radius \(filter.radiusKilometers) km")
         }
     }
 
@@ -148,12 +178,10 @@ actor APRSISClient {
             onStateChange?(.connected(verified: false))
             startReceivingIfNeeded(generation: generation)
             do {
-                let loginCenter = filterCenter
-                let loginRadius = filterRadiusKilometers
-                try await send(loginLine(center: loginCenter, radiusKilometers: loginRadius))
+                let loginFilter = serverFilter
+                try await send(loginLine(filter: loginFilter))
                 guard generation == connectionGeneration else { return }
-                lastFilterCenter = loginCenter
-                lastFilterRadiusKilometers = loginRadius
+                lastFilter = loginFilter
                 isLoggedIn = true
                 try await flushFilter()
                 guard generation == connectionGeneration else { return }
@@ -182,15 +210,10 @@ actor APRSISClient {
         }
     }
 
-    private func loginLine(center: CLLocationCoordinate2D?, radiusKilometers: Int) -> String {
-        var line = "user \(configuration.identity.fullCallsign) pass \(configuration.identity.passcode) vers Beacon73 0.1"
-        if let center {
-            line += " filter r/\(center.latitude)/\(center.longitude)/\(radiusKilometers)"
-        } else {
-            // Start with a harmless narrow filter until Core Location supplies a center.
-            line += " filter r/0/0/1"
-        }
-        return line
+    private func loginLine(filter: ServerFilter?) -> String {
+        // Start with a harmless narrow filter until Core Location supplies a center.
+        let range = filter?.range ?? "r/0/0/1"
+        return "user \(configuration.identity.fullCallsign) pass \(configuration.identity.passcode) vers Beacon73 0.1 filter \(range)"
     }
 
     private func receiveNext(generation: Int) {
@@ -235,8 +258,7 @@ actor APRSISClient {
         connection = nil
         isReceiving = false
         isLoggedIn = false
-        lastFilterCenter = nil
-        lastFilterRadiusKilometers = nil
+        lastFilter = nil
         receiveBuffer.removeAll(keepingCapacity: true)
 
         let delays = [2, 5, 10, 30, 60]

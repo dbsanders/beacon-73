@@ -28,6 +28,9 @@ struct StationDetailView: View {
                 }
                 Section("Station") {
                     LabeledContent("Last heard", value: station.lastHeard.relativeLabel)
+                    if station.positionPrecision != .precise {
+                        LabeledContent("Position Precision", value: station.positionPrecision.title(in: model.settings.display.distanceUnit))
+                    }
                     if !station.comment.isEmpty { LabeledContent("Comment", value: station.comment) }
                     if let equipment = station.equipment { LabeledContent("Equipment", value: equipment) }
                     if let from { LabeledContent("Distance", value: distance(from: from)) }

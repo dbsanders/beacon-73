@@ -19,6 +19,7 @@ struct APRSStation: Identifiable, Equatable {
     let speedMetersPerSecond: CLLocationSpeed?
     let altitudeMeters: CLLocationDistance?
     let equipment: String?
+    var positionPrecision: PositionPrecision = .precise
 
     var symbolSelection: APRSSymbol {
         let table = symbolTable == "/" ? "/" : "\\"
@@ -43,6 +44,7 @@ struct APRSStation: Identifiable, Equatable {
         lhs.callsign == rhs.callsign &&
         lhs.coordinate.latitude == rhs.coordinate.latitude &&
         lhs.coordinate.longitude == rhs.coordinate.longitude &&
+        lhs.positionPrecision == rhs.positionPrecision &&
         lhs.lastHeard == rhs.lastHeard
     }
 }

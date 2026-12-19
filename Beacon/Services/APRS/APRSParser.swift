@@ -4,6 +4,7 @@ import Foundation
 enum APRSParser {
     private typealias ParsedPosition = (
         coordinate: CLLocationCoordinate2D,
+        precision: PositionPrecision,
         symbolTable: Character,
         symbol: Character,
         course: Double?,
@@ -24,7 +25,9 @@ enum APRSParser {
         let information = String(line[line.index(after: headerEnd)...])
         let parsed: ParsedPosition?
         if let payload = positionPayload(from: information) {
-            parsed = parseUncompressedPosition(payload) ?? parseCompressedPosition(payload)
+            // Compressed reports start with a symbol table identifier. Never reinterpret
+            // a malformed degree/minute report as a valid base-91 position.
+            parsed = payload.first?.isNumber == true ? parseUncompressedPosition(payload) : parseCompressedPosition(payload)
         } else {
             parsed = parseMicEPosition(information, destination: destination)
         }
@@ -40,7 +43,8 @@ enum APRSParser {
             course: parsed.course,
             speedMetersPerSecond: parsed.speed,
             altitudeMeters: parsed.altitude,
-            equipment: parsed.equipment
+            equipment: parsed.equipment,
+            positionPrecision: parsed.precision
         )
     }
 
@@ -66,7 +70,7 @@ enum APRSParser {
         var remainder = String(payload[payload.index(after: longitudeEnd)...])
 
         guard let latitude = coordinate(latitudeText, degreeDigits: 2),
-              let longitude = coordinate(longitudeText, degreeDigits: 3) else { return nil }
+              let longitude = coordinate(longitudeText, degreeDigits: 3, latitudePrecision: latitude.precision) else { return nil }
 
         var course: Double?
         var speed: Double?
@@ -87,7 +91,8 @@ enum APRSParser {
         }
 
         return (
-            .init(latitude: latitude, longitude: longitude),
+            .init(latitude: latitude.value, longitude: longitude.value),
+            latitude.precision,
             symbolTable,
             symbol,
             course,
@@ -123,6 +128,7 @@ enum APRSParser {
         let comment = displayComment(from: String(payload.dropFirst(13)), symbol: characters[9])
         return (
             .init(latitude: latitude, longitude: longitude),
+            .precise,
             characters[0],
             characters[9],
             course,
@@ -141,15 +147,12 @@ enum APRSParser {
         let destinationCharacters = Array(destination.prefix(6))
         let digits = destinationCharacters.map(micEDigit)
         let ambiguity = digits.reversed().prefix { $0 == nil }.count
-        guard ambiguity <= 4,
+        guard let precision = PositionPrecision(rawValue: ambiguity),
               digits.dropLast(ambiguity).allSatisfy({ $0 != nil }) else { return nil }
         let latitudeDigits = digits.map { $0 ?? 0 }
         let latitudeDegrees = Double(latitudeDigits[0] * 10 + latitudeDigits[1])
-        let latitudeMinutes = Double(latitudeDigits[2] * 10 + latitudeDigits[3])
-            + Double(latitudeDigits[4]) / 10
-            + Double(latitudeDigits[5]) / 100
-            + ambiguityCenterMinutes(for: ambiguity)
-        var latitude = latitudeDegrees + latitudeMinutes / 60
+        let latitudeHundredths = latitudeDigits.suffix(4).reduce(0) { $0 * 10 + $1 }
+        var latitude = latitudeDegrees + minuteFraction(latitudeHundredths, precision: precision)
         if !micEFlag(destinationCharacters[3]) { latitude.negate() }
 
         let bytes = Array(information.utf8)
@@ -166,8 +169,7 @@ enum APRSParser {
               (0..<100).contains(longitudeHundredths) else { return nil }
 
         var longitude = Double(longitudeDegrees)
-            + (Double(longitudeMinutes) + Double(longitudeHundredths) / 100
-                + ambiguityCenterMinutes(for: ambiguity)) / 60
+            + minuteFraction(longitudeMinutes * 100 + longitudeHundredths, precision: precision)
         if micEFlag(destinationCharacters[5]) { longitude.negate() }
 
         var speedTens = Int(bytes[4]) - 28
@@ -183,6 +185,7 @@ enum APRSParser {
         let micEStatus = parseMicEStatus(Array(characters.dropFirst(9)))
         return (
             .init(latitude: latitude, longitude: longitude),
+            precision,
             characters[8],
             characters[7],
             (0..<360).contains(courseDegrees) ? Double(courseDegrees) : nil,
@@ -340,14 +343,11 @@ enum APRSParser {
         }
     }
 
-    private static func ambiguityCenterMinutes(for digitCount: Int) -> Double {
-        switch digitCount {
-        case 1: 0.05
-        case 2: 0.5
-        case 3: 5
-        case 4: 30
-        default: 0
-        }
+    // Return the visible portion of the minutes as a fraction of a degree.
+    private static func minuteFraction(_ hundredths: Int, precision: PositionPrecision) -> Double {
+        let step = precision.stepHundredths
+        let center = hundredths / step * step + step / 2
+        return Double(center) / 6_000
     }
 
     private static func micEFlag(_ character: Character) -> Bool {
@@ -369,13 +369,28 @@ enum APRSParser {
         return Int(ascii) - 33
     }
 
-    private static func coordinate(_ text: String, degreeDigits: Int) -> Double? {
-        guard text.count >= degreeDigits + 6 else { return nil }
-        let hemisphere = text.last!
-        let degreesEnd = text.index(text.startIndex, offsetBy: degreeDigits)
-        guard let degrees = Double(text[..<degreesEnd]),
-              let minutes = Double(text[degreesEnd..<text.index(before: text.endIndex)]) else { return nil }
-        let value = degrees + minutes / 60
-        return hemisphere == "S" || hemisphere == "W" ? -value : value
+    private static func coordinate(
+        _ text: String, degreeDigits: Int, latitudePrecision: PositionPrecision? = nil
+    ) -> (value: Double, precision: PositionPrecision)? {
+        let degreesText = text.prefix(degreeDigits)
+        let minutes = text.dropFirst(degreeDigits).dropLast()
+        guard let hemisphere = text.last, (degreeDigits == 2 ? "NS" : "EW").contains(hemisphere),
+              degreesText.allSatisfy({ $0.isASCII && $0.isNumber }), let degrees = Int(degreesText),
+              minutes.count == 5, minutes.dropFirst(2).first == "." else { return nil }
+
+        // Only trailing minute digits may be blank. APRS allows latitude alone
+        // to specify ambiguity, so ignore the matching longitude digits even if sent.
+        let digits = minutes.prefix(2) + minutes.suffix(2)
+        let blanks = digits.reversed().prefix { $0 == " " }.count
+        let visible = digits.dropLast(blanks)
+        guard visible.allSatisfy({ $0.isASCII && $0.isNumber }),
+              let encoded = PositionPrecision(rawValue: blanks),
+              latitudePrecision == nil || blanks == 0 || latitudePrecision == encoded,
+              let hundredths = Int(visible + String(repeating: "0", count: blanks)),
+              hundredths < 6_000 else { return nil }
+        let precision = latitudePrecision ?? encoded
+        let value = Double(degrees) + minuteFraction(hundredths, precision: precision)
+        guard value <= (degreeDigits == 2 ? 90 : 180) else { return nil }
+        return (hemisphere == "S" || hemisphere == "W" ? -value : value, precision)
     }
 }

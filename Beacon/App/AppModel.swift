@@ -70,7 +70,18 @@ final class AppModel {
     var lastPacketAt: Date?
     var lastStreamActivityAt: Date?
     var aprsDiagnosticEntries: [APRSDiagnosticEntry] = []
-    var trail: [CLLocationCoordinate2D] = []
+
+    struct TrackPoint {
+        let coordinate: CLLocationCoordinate2D
+        let precision: PositionPrecision
+
+        init(coordinate: CLLocationCoordinate2D, precision: PositionPrecision) {
+            self.coordinate = precision.center(for: coordinate)
+            self.precision = precision
+        }
+    }
+
+    private(set) var trail: [TrackPoint] = []
 
     var isDemoMode: Bool { experienceMode == .demo }
 
@@ -262,6 +273,13 @@ final class AppModel {
         receiveRadiusAtSettingsOpen = nil
     }
 
+    func setPositionPrecision(_ precision: PositionPrecision) {
+        settings.beaconing.positionPrecision = precision
+        settings.save()
+        // Apply privacy changes immediately, even while Settings is open.
+        Task { try? await client?.updatePositionPrecision(settings.beaconing.positionPrecision) }
+    }
+
     func saveSettings() {
         settings.save()
         if settings.identity.isReady, !isAPRSISPasscodeValid {
@@ -380,14 +398,16 @@ final class AppModel {
     }
 
     var aprsFilterDescription: String {
-        guard let coordinate = locationService.currentLocation?.coordinate else {
+        guard let location = locationService.currentLocation else {
             return "Waiting for GPS"
         }
+        let precision = settings.beaconing.positionPrecision
+        let coordinate = precision.center(for: location.coordinate)
         return String(
             format: "r/%.5f/%.5f/%d km",
             coordinate.latitude,
             coordinate.longitude,
-            settings.server.filterRadiusKilometers
+            APRSISClient.serverRadiusKilometers(for: activeReceiveRadiusKilometers, precision: precision)
         )
     }
 
@@ -442,7 +462,6 @@ final class AppModel {
             }
         }
         recordDiagnostic("Opening \(settings.server.host):\(settings.server.port)", isConnectionEvent: true)
-        recordDiagnostic("Filter: \(aprsFilterDescription)", isConnectionEvent: true)
         await newClient.connect()
     }
 
@@ -497,11 +516,14 @@ final class AppModel {
         if let lastBeaconAt, Date().timeIntervalSince(lastBeaconAt) < minimumInterval {
             return
         }
+        let beacon = settings.beaconing
         let packet = APRSPacket.position(
             callsign: settings.identity.fullCallsign,
             location: location,
-            symbol: settings.beaconing.symbol,
-            comment: settings.beaconing.comment
+            symbol: beacon.symbol,
+            comment: beacon.comment,
+            precision: beacon.positionPrecision,
+            transmitSpeedAndHeading: beacon.transmitSpeedAndHeading
         )
 
         do {
@@ -509,7 +531,7 @@ final class AppModel {
             lastBeaconAt = .now
             lastBeaconLocation = location
             lastBeaconError = nil
-            trail.append(location.coordinate)
+            trail.append(TrackPoint(coordinate: location.coordinate, precision: beacon.positionPrecision))
             trail = Array(trail.suffix(30))
         } catch {
             lastBeaconError = error.localizedDescription

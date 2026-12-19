@@ -592,40 +592,63 @@ private struct BeaconSummaryPanel: View {
 
 struct TrackView: View {
     @Environment(AppModel.self) private var model
+    @State private var mapPosition: MapCameraPosition = .automatic
 
     private var fallback: CLLocationCoordinate2D {
         model.displayCoordinate ?? .preview
     }
 
+    private var precisionNotice: String? {
+        if model.trail.contains(where: { $0.precision != .precise }) {
+            return String(localized: "This track includes approximate points due to reduced position precision.")
+        }
+        if model.settings.beaconing.positionPrecision != .precise {
+            return String(localized: "Reduced position precision is on. New track points will be approximate.")
+        }
+        return nil
+    }
+
     var body: some View {
         NavigationStack {
-            Map(initialPosition: .region(region)) {
+            Map(position: $mapPosition) {
                 if model.trail.count > 1 {
-                    MapPolyline(coordinates: model.trail)
+                    MapPolyline(coordinates: model.trail.map(\.coordinate))
                         .stroke(.blue, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
                 }
 
-                ForEach(Array(model.trail.enumerated()), id: \.offset) { index, coordinate in
-                    Annotation("", coordinate: coordinate) {
+                ForEach(Array(model.trail.enumerated()), id: \.offset) { index, point in
+                    Annotation("", coordinate: point.coordinate) {
                         Circle()
                             .fill(.orange)
                             .frame(width: 11, height: 11)
                             .overlay(Circle().stroke(.white, lineWidth: 2))
                             .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
                             .accessibilityLabel("Beacon \(index + 1)")
+                            .accessibilityValue(point.precision.title(in: model.settings.display.distanceUnit))
                     }
                 }
 
                 Marker(
                     model.trail.isEmpty ? "Current Position" : "Latest Beacon",
-                    coordinate: model.trail.last ?? fallback
+                    coordinate: model.trail.last?.coordinate ?? fallback
                 )
                 .tint(.blue)
             }
             .mapStyle(.standard(elevation: .flat))
             .navigationTitle("Track")
-            .overlay(alignment: .top) {
-                if model.trail.isEmpty {
+            .onChange(of: model.trail.last?.precision, initial: true) { _, _ in
+                // A coarser report can land well outside the previous viewport.
+                mapPosition = .region(region)
+            }
+            .safeAreaInset(edge: .top) {
+                if let precisionNotice {
+                    Label(precisionNotice, systemImage: "location.circle")
+                        .font(.subheadline)
+                        .padding(12)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                        .padding(.horizontal)
+                        .padding(.top, 8)
+                } else if model.trail.isEmpty {
                     Text("Your transmitted beacons will appear here")
                         .font(.subheadline.weight(.medium))
                         .padding(.horizontal, 14)
@@ -638,7 +661,9 @@ struct TrackView: View {
     }
 
     private var region: MKCoordinateRegion {
-        MKCoordinateRegion(center: model.trail.last ?? fallback, latitudinalMeters: 10_000, longitudinalMeters: 10_000)
+        let last = model.trail.last
+        let span = max(10_000, (last?.precision.nominalMeters ?? 0) * 2)
+        return MKCoordinateRegion(center: last?.coordinate ?? fallback, latitudinalMeters: span, longitudinalMeters: span)
     }
 }
 

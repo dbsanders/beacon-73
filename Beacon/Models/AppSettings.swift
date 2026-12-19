@@ -95,6 +95,20 @@ struct AppSettings: Codable, Equatable {
         }
 
         var mode = Mode.smart
+        // Missing keys in older settings preserve the original packet format.
+        private var savedPositionPrecision: PositionPrecision?
+        private var savedTransmitSpeedAndHeading: Bool?
+
+        var positionPrecision: PositionPrecision {
+            get { savedPositionPrecision ?? .precise }
+            set { savedPositionPrecision = newValue }
+        }
+
+        var transmitSpeedAndHeading: Bool {
+            get { savedTransmitSpeedAndHeading ?? true }
+            set { savedTransmitSpeedAndHeading = newValue }
+        }
+
         // Optional so settings saved before Timed mode was added continue to decode.
         var timedInterval: TimeInterval?
         var stoppedInterval: TimeInterval = 900

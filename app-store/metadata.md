@@ -2,6 +2,12 @@
 
 Ready-to-paste U.S. English metadata. Review in App Store Connect before publishing.
 
+## What's New in Version 1.4.0
+
+• Choose how precisely you share your position. In Settings → Position Precision, select Precise or one of four approximate levels for manual and automatic APRS beacons.
+• Turn speed and heading sharing on or off independently. Smart beaconing still uses both on your device.
+• See when your track includes approximate points and check the reported precision in station details.
+
 ## What's New in Version 1.3.1
 
 Fixed a freeze when opening station details from the full-screen map. Tap Done in station details to return to the map.
