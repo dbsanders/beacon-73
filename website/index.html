@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Beacon 73 — APRS for iPhone</title>
-  <meta name="description" content="Beacon 73 makes APRS position beaconing simple on iPhone, with clear controls, smart timing, and a supporting live map. Now available on the App Store.">
+  <title>Beacon 73 — APRS for iPhone and iPad</title>
+  <meta name="description" content="Share your position over APRS-IS, explore nearby stations, and follow your track on iPhone and iPad. See what’s new in Beacon 73.">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/styles.css">
 </head>
@@ -12,24 +12,95 @@
   <header class="site-header">
     <nav class="nav shell" aria-label="Main navigation">
       <a class="brand" href="/"><img src="/assets/app-icon.png" alt=""><span>Beacon <strong>73</strong></span></a>
-      <div class="nav-links"><a href="#features">Features</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a></div>
+      <div class="nav-links">
+        <a href="#whats-new">What’s new</a>
+        <a href="#features">Features</a>
+        <a href="/support/">Support</a>
+        <a href="/privacy/">Privacy</a>
+      </div>
     </nav>
   </header>
 
   <main>
     <section class="hero shell">
       <div class="hero-copy">
-        <div class="eyebrow">APRS for iPhone</div>
-        <h1>Beacon your<br><strong>position. Simply.</strong></h1>
-        <p class="lede">Simple, straightforward APRS beaconing from your iPhone.</p>
+        <div class="eyebrow">APRS for iPhone &amp; iPad</div>
+        <h1>Beacon your<br><strong>position.</strong></h1>
+        <p class="lede">Share your position over APRS-IS, see nearby stations, and follow your track. Beacon 73 uses your internet connection, so you can leave the radio at home.</p>
         <div class="actions">
-          <a class="button primary" href="https://apps.apple.com/us/app/beacon-73-aprs/id6814644335">Download on the App Store</a>
-          <a class="button" href="/support/">Get support</a>
+          <a class="button primary" href="https://apps.apple.com/us/app/beacon-73-aprs/id6814644335">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+            Download on the App Store
+          </a>
+          <a class="text-link" href="#whats-new">What’s new <span aria-hidden="true">↓</span></a>
         </div>
-        <p class="availability">Now available on the App Store · Requires iOS 17 or later</p>
+        <p class="availability">Free with optional tips · iOS or iPadOS 17 or later</p>
       </div>
-      <div class="phone" aria-label="Beacon 73 online beaconing dashboard">
-        <img src="/assets/demo-map.png" alt="Beacon 73 online with auto-beaconing enabled, a next-beacon timer, and a Send Beacon Now control" width="736" height="1600">
+      <div class="device" role="group" aria-label="Beacon 73 screenshots">
+        <input type="radio" id="screen-home" name="screenshot" checked>
+        <label for="screen-home">Home</label>
+        <input type="radio" id="screen-track" name="screenshot">
+        <label for="screen-track">Track</label>
+        <div class="phone">
+          <img class="home-screen" src="/assets/demo-map.png" alt="Beacon 73 Home showing K6BAT-5 in a simulated session near Anaheim with automatic beaconing on and a countdown to the next beacon" width="1206" height="2622" fetchpriority="high">
+          <img class="track-screen" src="/assets/approximate-track.png" alt="Track with a series of approximate beacon positions and a notice about reduced position precision" width="1206" height="2622">
+        </div>
+        <p class="caption">K6BAT-5 · Simulated route · ≈ 1.2 mi precision</p>
+      </div>
+    </section>
+
+    <section class="section news" id="whats-new" aria-labelledby="news-title">
+      <div class="shell">
+        <h2 id="news-title">What’s new</h2>
+        <article class="latest">
+          <div>
+            <div class="release-label">Version 1.4.0 <span>Preview</span></div>
+            <h3>Choose how precisely you share your position.</h3>
+            <p>Open <strong>Settings → Position Precision</strong> to choose how much detail your beacons share. Keep the default, Precise, or pick one of four distances. Larger distances share fewer digits of your coordinates.</p>
+            <p>You can also leave speed and heading out of your beacons. Smart mode still uses both on your device. Track tells you when it includes approximate points. Station details show when others use APRS position ambiguity.</p>
+            <a class="text-link" href="/support/#position-precision">How position precision works <span aria-hidden="true">→</span></a>
+          </div>
+          <figure class="controls">
+            <div class="settings-crop">
+              <img src="/assets/position-precision.png" alt="Position Precision settings with Position Ambiguity set to about 1.2 miles and Transmit Speed and Heading on" width="1398" height="2034" loading="lazy">
+            </div>
+            <figcaption>Version 1.4.0 has been submitted for App Store review.</figcaption>
+          </figure>
+        </article>
+        <div class="history">
+          <article><h3>1.3.1</h3><p><strong>Full-screen map fix.</strong> Open station details and tap Done to return to the map without it freezing.</p></article>
+          <article><h3>1.3.0</h3><p><strong>Simplified Chinese.</strong> Use the app, callsign setup, and Live Activities in English or Simplified Chinese.</p></article>
+          <article><h3>1.2.0</h3><p><strong>Light and Dark themes.</strong> Pick your appearance, check location and Live Activity permissions, and look up Canadian callsigns alongside U.S. callsigns.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="shell">
+        <h2 id="features-title">Using Beacon 73</h2>
+        <div class="grid">
+          <article class="card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10m5-7a9 9 0 1 1-10 0"/></svg>
+            <h3>Send a beacon</h3>
+            <p>Use Manual mode for one report at a time. In Smart or Timed mode, tap to start or stop, or hold to send once.</p>
+          </article>
+          <article class="card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+            <h3>Set the pace</h3>
+            <p>Smart mode follows your speed and turns. Timed mode uses a fixed interval. Follow the countdown on your Lock Screen with Live Activities.</p>
+          </article>
+          <article class="card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg>
+            <h3>Find stations</h3>
+            <p>Tap the map to expand it, then tap a station for details. Filter moving, fixed, and weather stations within your chosen radius.</p>
+          </article>
+          <article class="card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M8 5h9a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h9"/></svg>
+            <h3>Review your track</h3>
+            <p>See the last 30 positions you successfully sent in this session. The line connects your beacons, so it can skip turns between reports.</p>
+          </article>
+        </div>
+        <p class="demo"><strong>Just exploring?</strong> Choose <strong>Explore Demo</strong> to try the map with simulated stations. Demo Mode can’t transmit and requires no location access. To send public beacons, you’ll need a licensed amateur callsign, an APRS-IS passcode, and location access.</p>
       </div>
     </section>
 
@@ -38,17 +109,7 @@
         <div class="eyebrow">A note from the developer</div>
         <h2>From one ham to another.</h2>
         <p>Hi, I’m Bret, K6BAT. I built Beacon 73 because I wanted APRS beaconing on the iPhone to feel clear, approachable, and dependable in everyday use. It’s an independent project shaped by time on the air and feedback from other operators. I hope it makes your next outing a little easier—and I’m always glad to hear from a fellow ham.</p>
-      </div>
-    </section>
-
-    <section class="section" id="features">
-      <div class="shell">
-        <div class="grid">
-          <article class="card"><span class="number">01</span><h3>Simple beaconing</h3><p>Start or stop auto-beaconing and send your APRS position whenever you choose.</p></article>
-          <article class="card"><span class="number">02</span><h3>Smart timing</h3><p>Let Beacon 73 adjust beacon timing based on your movement, speed, and direction.</p></article>
-          <article class="card"><span class="number">03</span><h3>Nearby stations</h3><p>See nearby station callsigns, icons, and current status on the map.</p></article>
-          <article class="card"><span class="number">04</span><h3>Your location track</h3><p>See your recent location history drawn on the map.</p></article>
-        </div>
+        <a class="text-link" href="mailto:support@beacon73.com">Get in touch <span aria-hidden="true">→</span></a>
       </div>
     </section>
   </main>
