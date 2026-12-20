@@ -2,7 +2,7 @@
 
 Beacon 73 is a SwiftUI APRS-IS client for viewing nearby amateur-radio stations and sharing your position over an internet connection. It supports automatic and manual beaconing, a map-first dashboard, and Live Activity status on the Lock Screen and supported iPhones’ Dynamic Island.
 
-App Store release source is tagged by version, including `appstore/1.4.0`, `appstore/1.3.1`, `appstore/1.3.0`, `appstore/1.2.0`, `appstore/1.1.1`, and `appstore/1.1`.
+App Store release source is tagged by version, including `appstore/1.5.0`, `appstore/1.4.0`, `appstore/1.3.1`, `appstore/1.3.0`, `appstore/1.2.0`, `appstore/1.1.1`, and `appstore/1.1`.
 
 ## Features
 

@@ -67,6 +67,6 @@ Beacon 73 ya está disponible en español y japonés. Ahora puedes configurar tu
 
 | Product | Display name | Description |
 | --- | --- | --- |
-| Small | Invítame a un café ☕ | Un pequeño agradecimiento por Beacon 73. |
-| Medium | Invítame a un burrito 🌯 | Apoya el desarrollo de Beacon 73. |
-| Large | Financia mi próxima locura 🚀 | Una generosa aportación de un colega de radio. |
+| Small | Invítame a un café ☕ | Se convierte en código. Los resultados pueden variar. |
+| Medium | Invítame a un burrito 🌯 | Al parecer, el café no es un grupo de alimentos. |
+| Large | Financia mi próxima locura 🚀 | Tu aporte te convierte en cómplice. |
