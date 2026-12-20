@@ -273,7 +273,7 @@ enum APRSParser {
         ">=": "Kenwood TH-D72",
         ">^": "Kenwood TH-D74",
         ">&": "Kenwood TH-D75",
-        "]": "Kenwood TM-D700 family",
+        "]": String(localized: "Kenwood TM-D700 family"),
         "]=": "Kenwood TM-D710"
     ]
 
@@ -315,11 +315,11 @@ enum APRSParser {
             values.append("\(Int(temperature))°F")
         }
         if let gust = weatherValue(in: comment, prefix: "g", digits: #"\d{3}"#), gust > 0 {
-            values.append("Gust \(Int(gust)) mph")
+            values.append(String(localized: "Gust \(Int(gust)) mph"))
         }
         if let humidityValue = weatherValue(in: comment, prefix: "h", digits: #"\d{2}"#) {
             let humidity = humidityValue == 0 ? 100 : Int(humidityValue)
-            values.append("Humidity \(humidity)%")
+            values.append(String(localized: "Humidity \(humidity)%"))
         }
         if let pressure = weatherValue(in: comment, prefix: "b", digits: #"\d{5}"#) {
             values.append(String(format: "%.1f hPa", pressure / 10))

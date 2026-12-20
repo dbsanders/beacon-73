@@ -29,7 +29,7 @@ struct CallsignRegistryRecord: Decodable, Equatable {
         case "E": String(localized: "Amateur Extra")
         case "G": String(localized: "General")
         case "T": String(localized: "Technician")
-        case "A": String(localized: "Advanced")
+        case "A": String(localized: "FCC.Advanced", defaultValue: "Advanced")
         case "P": String(localized: "Technician Plus")
         case "N": String(localized: "Novice")
         default: operatorClass

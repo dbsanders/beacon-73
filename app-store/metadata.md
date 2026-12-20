@@ -2,6 +2,10 @@
 
 Ready-to-paste U.S. English metadata. Review in App Store Connect before publishing.
 
+## What's New in Version 1.5.0
+
+Beacon 73 now supports Japanese and Spanish, including callsign setup, station details, and Live Activities. The app follows your language preferences. You can also select either language for Beacon 73 in iOS Settings.
+
 ## What's New in Version 1.4.0
 
 • Choose how precisely you share your position. In Settings → Position Precision, select Precise or one of four approximate levels for manual and automatic APRS beacons.

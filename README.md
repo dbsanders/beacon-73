@@ -18,7 +18,7 @@ App Store release source is tagged by version, including `appstore/1.4.0`, `apps
 - APRS-IS TCP transport, TNC2 position transmission, and parsing of uncompressed, compressed, and Mic-E positions.
 - Demo Mode with simulated stations and transmission disabled.
 - Light and Dark themes under Settings → Appearance. Changes apply immediately and are remembered across launches; Dark remains the default.
-- English and Simplified Chinese are bundled with the app. iOS picks a supported language from the device's preferences, and users can also choose a language for Beacon 73 in iOS Settings.
+- English, Japanese, Simplified Chinese, and Spanish are bundled with the app. iOS picks a supported language from the device's preferences, and users can also choose a language for Beacon 73 in iOS Settings.
 - Privacy, support, and optional one-time App Store contribution links near the bottom of Settings.
 
 Settings → Units provides one Miles/Kilometers choice for displayed distances and speeds (mph/km/h). Existing distance preferences are preserved when upgrading. The station receive radius offers 1, 5, and then 10 through 100 in steps of 10, in miles or kilometers. Changing units snaps the converted radius to the nearest allowed value (ties round up), and older saved radii are normalized the same way. APRS-IS receives the selected radius converted to whole kilometers. Leaving Settings applies the final radius with a filter update on the existing connection; callsign/passcode or server host/port changes still reconnect. Changes made while connecting are queued, and connection recovery uses the latest filter.
@@ -100,7 +100,7 @@ For background beaconing, test on a physical iPhone with **While Using the App**
 
 ## Release bookkeeping
 
-The app’s Version and Build fields come from `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project. Beacon and BeaconLiveActivity are synchronized at version 1.4.0, build 1. The `appstore/1.1.1` source includes the extension version correction made after the initial 1.1.1 archive was created; that archive is not an exact build of that tag. The `appstore/1.2.0` tag identifies the 1.2.0 release source. Earlier submitted release tags remain unchanged.
+The app’s Version and Build fields come from `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project. Beacon and BeaconLiveActivity are synchronized at version 1.5.0, build 1. The `appstore/1.1.1` source includes the extension version correction made after the initial 1.1.1 archive was created; that archive is not an exact build of that tag. The `appstore/1.2.0` tag identifies the 1.2.0 release source. Earlier submitted release tags remain unchanged.
 
 Release tags identify submitted source snapshots. Documentation updates after submission do not move those tags.
 

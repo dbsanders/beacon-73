@@ -3,6 +3,18 @@
   "strings" : {
     "NSLocationWhenInUseUsageDescription" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beacon 73 usa tu ubicación para mostrar tu posición y enviar las balizas APRS que tú inicies. El envío automático continúa aunque bloquees la pantalla o uses otra app, hasta que lo detengas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beacon 73は、地図に現在地を表示し、操作に応じてAPRSビーコンを送信するために位置情報を使用します。自動送信をオンにすると、画面をロックしたり、ほかのアプリを使用したりしても、オフにするまで送信が続きます。"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",

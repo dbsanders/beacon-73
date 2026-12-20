@@ -51,6 +51,7 @@ struct SettingsView: View {
                 Section {
                     LabeledContent("Call Sign") {
                         TextField("Required", text: $model.settings.identity.callsign)
+                            .keyboardType(.asciiCapable)
                             .multilineTextAlignment(.trailing)
                             .textInputAutocapitalization(.characters)
                             .autocorrectionDisabled()

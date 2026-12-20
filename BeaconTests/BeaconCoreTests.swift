@@ -425,7 +425,7 @@ final class BeaconCoreTests: XCTestCase {
     }
 
     func testInternationalAmateurCallsignValidation() {
-        for callsign in ["K6BAT", "W1AW", "VE3ABC", "DL1ABC", "2E0ABC", "3DA0RS"] {
+        for callsign in ["K6BAT", "W1AW", "VE3ABC", "JA1ABC", "7K1ABC", "DL1ABC", "2E0ABC", "3DA0RS"] {
             XCTAssertNotNil(AmateurCallsignValidator.normalizedBase(from: callsign), callsign)
         }
 
@@ -494,9 +494,9 @@ final class BeaconCoreTests: XCTestCase {
     }
 
     func testReceiveConnectionUsesOnlineStatusRegardlessOfTransmitValidation() {
-        XCTAssertEqual(AppModel.ConnectionState.connected(verified: true).shortLabel, "Online")
-        XCTAssertEqual(AppModel.ConnectionState.connected(verified: false).shortLabel, "Online")
-        XCTAssertEqual(AppModel.ConnectionState.unverified.shortLabel, "Online")
+        XCTAssertEqual(AppModel.ConnectionState.connected(verified: true).shortLabel, String(localized: "Online"))
+        XCTAssertEqual(AppModel.ConnectionState.connected(verified: false).shortLabel, String(localized: "Online"))
+        XCTAssertEqual(AppModel.ConnectionState.unverified.shortLabel, String(localized: "Online"))
     }
 
     @MainActor
@@ -937,7 +937,8 @@ final class BeaconCoreTests: XCTestCase {
 
         XCTAssertEqual(
             station?.comment,
-            "80°F · Gust 5 mph · Humidity 50% · 1017.4 hPa · AmbientCWOP.com"
+            ["80°F", String(localized: "Gust \(5) mph"), String(localized: "Humidity \(50)%"),
+             "1017.4 hPa", "AmbientCWOP.com"].joined(separator: " · ")
         )
     }
 
@@ -998,7 +999,7 @@ final class BeaconCoreTests: XCTestCase {
 
         XCTAssertEqual(thd75?.equipment, "Kenwood TH-D75")
         XCTAssertEqual(thd75?.comment, "")
-        XCTAssertEqual(tmD700?.equipment, "Kenwood TM-D700 family")
+        XCTAssertEqual(tmD700?.equipment, String(localized: "Kenwood TM-D700 family"))
         XCTAssertEqual(tmD700?.comment, "")
     }
 
